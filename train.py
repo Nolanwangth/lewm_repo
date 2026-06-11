@@ -77,7 +77,12 @@ def run(cfg):
 
     train = torch.utils.data.DataLoader(train_set, **cfg.loader,shuffle=True, drop_last=True, generator=rnd_gen)
     val = torch.utils.data.DataLoader(val_set, **cfg.loader, shuffle=False, drop_last=False)
-    
+
+    # Compute scheduler steps
+    steps_per_epoch = len(train)
+    total_steps = steps_per_epoch * cfg.trainer.max_epochs
+    warmup_steps = int(total_steps * 0.05)  # 5% warmup
+
     ##############################
     ##       model / optim      ##
     ##############################
@@ -88,8 +93,12 @@ def run(cfg):
         'model_opt': {
             "modules": 'model',
             "optimizer": dict(cfg.optimizer),
-            "scheduler": {"type": "LinearWarmupCosineAnnealingLR"},
-            "interval": "epoch",
+            "scheduler": {
+                "type": "LinearWarmupCosineAnnealingLR",
+                "warmup_steps": warmup_steps,
+                "max_steps": total_steps,
+            },
+            "interval": "step",
         },
     }
 
